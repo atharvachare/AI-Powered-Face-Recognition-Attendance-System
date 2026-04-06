@@ -1,0 +1,5 @@
+opencv-python
+face-recognition
+requests
+Flask
+Flask-CORS

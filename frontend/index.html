@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar placeholder if needed, otherwise full app -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="logo">
+                    <i class="fa-solid fa-face-viewfinder"></i>
+                    <h1>Face Attendance System</h1>
+                </div>
+                <div class="user-profile">
+                    <span>Teacher Dashboard</span>
+                    <div class="avatar"><i class="fa-solid fa-user-tie"></i></div>
+                </div>
+            </header>
+
+            <div class="dashboard-controls glass-panel">
+                <div class="control-group input-group">
+                    <label for="datePicker">Select Date</label>
+                    <input type="date" id="datePicker">
+                </div>
+                
+                <div class="control-group button-group">
+                    <button id="registerStudentBtn" class="btn btn-secondary">
+                        <i class="fa-solid fa-user-plus"></i> Register Student
+                    </button>
+                    <button id="studentListBtn" class="btn btn-secondary">
+                        <i class="fa-solid fa-users-viewfinder"></i> Student List
+                    </button>
+                    <button id="takeAttendanceBtn" class="btn btn-primary" style="background: var(--success-color);">
+                        <i class="fa-solid fa-camera"></i> Take Attendance
+                    </button>
+                    <button id="fetchBtn" class="btn btn-primary">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> Fetch Attendance
+                    </button>
+                </div>
+                
+                <div class="control-group export-group">
+                    <button id="exportExcelBtn" class="btn btn-secondary">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </button>
+                    <button id="exportPdfBtn" class="btn btn-secondary">
+                        <i class="fa-solid fa-file-pdf"></i> PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon present-icon"><i class="fa-solid fa-user-check"></i></div>
+                    <div class="stat-info">
+                        <h3>Total Present</h3>
+                        <p id="totalPresent" class="stat-value">0</p>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon absent-icon"><i class="fa-solid fa-user-xmark"></i></div>
+                    <div class="stat-info">
+                        <h3>Total Absent</h3>
+                        <p id="totalAbsent" class="stat-value">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container glass-panel" id="tableSection">
+                <div class="table-header">
+                    <h2>Daily Attendance Sheet</h2>
+                    <span id="currentDateDisplay">Please select a date</span>
+                </div>
+                
+                <!-- Loading indicator -->
+                <div id="loadingIndicator" class="loading-state hidden">
+                    <div class="spinner"></div>
+                    <p>Fetching records...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="empty-state">
+                    <img src="https://cdni.iconscout.com/illustration/premium/thumb/folder-is-empty-4064360-3363921.png" alt="Empty Folder" width="200">
+                    <p>No attendance records found for this date.</p>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="attendanceTable" class="hidden">
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>PRN</th>
+                                <th>Student Name</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTbody">
+                            <!-- Rows inserted dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ML Take Attendance Modal -->
+    <div id="attendanceModal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2>Take Attendance</h2>
+                <button id="closeModalBtn" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="modal-tabs">
+                    <button id="tabUpload" class="tab-btn active">Upload Photo</button>
+                    <button id="tabLive" class="tab-btn">Live Cam</button>
+                </div>
+
+                <!-- Upload Section -->
+                <div id="uploadSection" class="tab-content active">
+                    <div class="upload-area" id="dropZone">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p>Drag & drop image or click to browse</p>
+                        <input type="file" id="imageInput" accept="image/*" class="hidden-input">
+                    </div>
+                    <img id="imagePreview" class="hidden preview-img" alt="Preview">
+                    <button id="processUploadBtn" class="btn btn-primary full-width hidden" style="margin-top: 15px;">
+                        Analyze Photo
+                    </button>
+                </div>
+
+                <!-- Live Cam Section -->
+                <div id="liveSection" class="tab-content hidden">
+                    <div class="video-container">
+                        <video id="webcamVideo" autoplay playsinline></video>
+                        <canvas id="webcamCanvas" class="hidden"></canvas>
+                    </div>
+                    <button id="captureBtn" class="btn btn-primary full-width mt-15" style="margin-top: 15px;">
+                        <i class="fa-solid fa-camera-retro"></i> Capture & Analyze
+                    </button>
+                </div>
+                
+                <div id="mlLoading" class="hidden text-center mt-15">
+                    <div class="spinner"></div>
+                    <p id="mlLoadingText">Analyzing face...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Registration Modal -->
+    <div id="registrationModal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Register New Student</h2>
+                <button id="closeRegModalBtn" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="registrationForm">
+                    <div class="form-group">
+                        <label for="regName">Full Name</label>
+                        <input type="text" id="regName" placeholder="e.g. John Doe" required>
+                    </div>
+                    <div class="form-group" style="display: flex; gap: 15px;">
+                        <div style="flex: 1;">
+                            <label for="regRoll">Roll No</label>
+                            <input type="text" id="regRoll" placeholder="e.g. 101" required>
+                        </div>
+                        <div style="flex: 1;">
+                            <label for="regPRN">PRN</label>
+                            <input type="text" id="regPRN" placeholder="e.g. 2023001" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Student Photo</label>
+                        <div class="upload-area" id="regDropZone">
+                            <i class="fa-solid fa-camera-retro"></i>
+                            <p>Click to upload face photo</p>
+                            <input type="file" id="regImageInput" accept="image/*" class="hidden-input" required>
+                        </div>
+                        <img id="regImagePreview" class="hidden preview-img" alt="Preview">
+                    </div>
+
+                    <button type="submit" id="submitRegBtn" class="btn btn-primary full-width">
+                        <i class="fa-solid fa-user-plus"></i> Register Student
+                    </button>
+                </form>
+                
+                <div id="regStatus" class="hidden text-center mt-15">
+                    <div class="spinner"></div>
+                    <p id="regStatusText">Registering...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student List Modal -->
+    <div id="studentListModal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="max-width: 800px; width: 90%;">
+            <div class="modal-header">
+                <h2>Registered Students</h2>
+                <button id="closeStudentListBtn" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="modal-body">
+                <div id="studentListLoading" class="text-center">
+                    <div class="spinner"></div>
+                    <p>Loading students...</p>
+                </div>
+                
+                <div id="studentListGrid" class="student-grid hidden">
+                    <!-- Student Cards inserted dynamically -->
+                </div>
+
+                <div id="studentListEmpty" class="empty-state hidden">
+                    <p>No students registered yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <!-- SheetJS for Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- html2pdf for PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <!-- Custom Script -->
+    <script src="js/main.js"></script>
+</body>
+</html>
